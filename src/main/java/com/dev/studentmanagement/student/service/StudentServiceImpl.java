@@ -6,15 +6,40 @@ import org.springframework.stereotype.Service;
 
 import com.dev.studentmanagement.student.dto.StudentRequest;
 import com.dev.studentmanagement.student.dto.StudentResponse;
+import com.dev.studentmanagement.student.entity.Student;
+import com.dev.studentmanagement.student.exception.EmailAlreadyExistsException;
 import com.dev.studentmanagement.student.exception.FeatureNotImplementedException;
+import com.dev.studentmanagement.student.repository.StudentRepository;
 
 @Service
 public class StudentServiceImpl implements StudentService {
 
+	private StudentRepository studentRepository;
+
+	public StudentServiceImpl(StudentRepository studentRepository) {
+		this.studentRepository = studentRepository;
+	}
+
+
 	@Override
 	public StudentResponse create(StudentRequest request) {
-		// TODO: Map the request to an entity, check email uniqueness, save, and return a DTO.
-		throw new FeatureNotImplementedException("Creating a student");
+		Student student = mapToEntity(request);
+		String email = student.getEmail();
+
+		long start = System.nanoTime();
+		boolean emailExists = studentRepository.existsByEmailIgnoreCase(email);
+		double elapsedMs = (System.nanoTime() - start) / 1_000_000.0;
+
+		System.out.printf("Email lookup: exists=%b, time=%.3f ms%n",
+						  emailExists, elapsedMs);
+
+		if (emailExists) {
+			throw new EmailAlreadyExistsException(
+				"Student with this email " + email + " already exists!");
+		}
+
+		studentRepository.save(student);
+		return mapToDTO(student);
 	}
 
 	@Override
@@ -39,5 +64,26 @@ public class StudentServiceImpl implements StudentService {
 	public void delete(Long id) {
 		// TODO: Check existence and delete the student.
 		throw new FeatureNotImplementedException("Deleting a student");
+	}
+
+	private static Student mapToEntity(StudentRequest studentRequest) {
+		return new Student(
+			studentRequest.firstName(),
+			studentRequest.lastName(),
+			studentRequest.email(),
+			studentRequest.age(),
+			studentRequest.course()
+		);
+	}
+
+	private static StudentResponse mapToDTO(Student student) {
+		return new StudentResponse(
+			student.getId(),
+			student.getFirstName(),
+			student.getLastName(),
+			student.getEmail(),
+			student.getAge(),
+			student.getCourse()
+		);
 	}
 }

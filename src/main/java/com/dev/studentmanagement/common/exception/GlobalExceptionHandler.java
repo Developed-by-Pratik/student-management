@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.dev.studentmanagement.common.dto.ApiErrorResponse;
+import com.dev.studentmanagement.student.exception.EmailAlreadyExistsException;
 import com.dev.studentmanagement.student.exception.FeatureNotImplementedException;
 import com.dev.studentmanagement.student.exception.StudentNotFoundException;
 
@@ -19,6 +20,14 @@ import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+	@ExceptionHandler(EmailAlreadyExistsException.class)
+	public ResponseEntity<ApiErrorResponse> handleEmailAlreadyExistsException(
+		EmailAlreadyExistsException exception,
+		HttpServletRequest request
+	) {
+		return errorResponse(HttpStatus.CONFLICT, exception.getMessage(), request, Map.of());
+	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiErrorResponse> handleValidation(
